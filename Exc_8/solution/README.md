@@ -52,13 +52,11 @@ query. The checkpoint gave it back:
 - the **state** (the open intervals' counts) and the watermark, so the counts of the intervals that were
   running during the crash were not lost: 651 of 651 rows correct.
 
-The FAILED run's *Error* column is the simulated crash (`Py4JException`).
+The FAILED run's Error column is the simulated crash (Py4JException).
 
-**The checkpoint and Exercise 7.** Spark plans the offset range of a micro-batch first, writes to Kafka, and only
-then marks the batch as done. A crash between the write and the mark means the same range is written again:
-**at least once**, with repeats (12 in my run: same key, same count). [TODO: name the architecture of Exercise 7
-that does exactly this, "remember where I stopped only after the write", and say why the repeat is harmless here:
-a repeat is identical, so `ops_view` (latest per key) is unaffected and the pager ignores it.]
+The checkpoint and Exercise 7. Spark plans the offset range of a micro-batch first, writes to Kafka, and only then marks the batch as done. A crash between the write and the mark means the same range is written again: at least once, with repeats (12 in my run: same key, same count).
+
+This is Architecture A (state file) of Exercise 7: the data is written first and the position is saved afterwards, in a separate step. A crash between the two leaves the old position, so the next run writes the same range again (the dual-write problem). It is not Architecture B: there the data and the position become visible in one atomic step (the rename), but Kafka cannot commit a write and the checkpoint together. The repeat is harmless here for the same reason as in Architecture C (duplicates are removed when reading): a repeat is identical (same key, same count), so ops_view (latest per key) is unaffected and the pager ignores it.
 
 ### Alert delay (`ui-delay.png`)
 
