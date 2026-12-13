@@ -1,20 +1,21 @@
 #!/bin/sh
 
-# CREATE postgres container
 docker network create app-net 2>/dev/null || true
 docker volume create pgdata 2>/dev/null || true
+docker rm -f exc_db orderservice 2>/dev/null || true
 
+# DB
 docker run -d \
-    --name exc_db\
-    --network app-net\
-    --env-file debug.env\
-    -v pgdata:/var/lib/postgresql/18/docker\
+    --name exc_db \
+    --network app-net \
+    -p 5432:5432 \
+    -e POSTGRES_PASSWORD=mypassword \
+    -v pgdata:/var/lib/postgresql/18/docker \
     postgres:18
 
-docker build -t orderservice .
-docker run --name orderservice --network app-net --env-file debug.env orderservice
+# wait for readiness
+until docker exec exc_db pg_isready -h 127.0.0.1 2>/dev/null; do sleep 1; done
 
-# todo
-# docker build
-# docker run db
-# docker run orderservice
+# App
+docker build -t orderservice .
+docker run --name orderservice --network app-net --env-file debug.env orderservice   
