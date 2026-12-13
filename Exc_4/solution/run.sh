@@ -18,4 +18,4 @@ until docker exec exc_db pg_isready -h 127.0.0.1 2>/dev/null; do sleep 1; done
 
 # App
 docker build -t orderservice .
-docker run --name orderservice --network app-net --env-file debug.env orderservice   
+docker run --name orderservice -p 3000:3000 --network app-net --env-file debug.env orderservice   
